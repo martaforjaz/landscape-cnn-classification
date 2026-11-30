@@ -1,10 +1,10 @@
 # Landscape Classification with CNNs
 
-Landscape classes can share colors and local textures. Convolutional networks can learn spatial patterns that help separate visually similar scenes.
+I built this project with João Leitão for Deep Learning at Instituto Superior Técnico. Our goal was to classify six types of landscapes with PyTorch CNNs and compare design choices such as dropout and batch normalization. We reported **83.55%** test accuracy in the original coursework. My three-epoch portfolio verification reached **71.80%** on the course test split.
 
 ## Project
 
-Trained PyTorch CNNs on a six-class landscape dataset of 17,034 images. Compared regularization and architectural choices including dropout, batch normalization, and global average pooling. The course CV reports 83.55% test accuracy. Coursework at Instituto Superior Técnico, completed with João Leitão.
+We trained PyTorch CNNs on a six-class landscape dataset of 17,034 images. We compared regularization and architectural choices including dropout, batch normalization, and global average pooling. We reported in the coursework 83.55% test accuracy.
 
 ## Reproduce
 
