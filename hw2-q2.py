@@ -3,6 +3,7 @@
 # Deep Learning Homework 2
 
 import argparse
+from copy import deepcopy
 
 import torch
 from torch.utils.data import DataLoader
@@ -198,10 +199,13 @@ def main():
                         choices=['sgd', 'adam'], default='sgd')
     parser.add_argument('-no_maxpool', action='store_true')
     parser.add_argument('-no_batch_norm', action='store_true')
+    parser.add_argument('-cosine_lr', action='store_true', help='Decay the learning rate over training.')
     parser.add_argument('-data_path', type=str, default='intel_landscapes.npz',)
     parser.add_argument('-device', choices=['cpu', 'cuda', 'mps'], default='cpu')
 
     opt = parser.parse_args()
+    if opt.epochs < 1 or opt.batch_size < 2:
+        parser.error("epochs must be positive and batch size must be at least 2")
 
     # Setting seed for reproducibility
     utils.configure_seed(seed=42)
@@ -228,6 +232,7 @@ def main():
     optimizer = optim_cls(
         model.parameters(), lr=opt.learning_rate, weight_decay=opt.l2_decay
     )
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=opt.epochs) if opt.cosine_lr else None
 
     # get a loss criterion
     criterion = nn.NLLLoss()
@@ -236,6 +241,8 @@ def main():
     epochs = np.arange(1, opt.epochs + 1)
     train_mean_losses = []
     valid_accs = []
+    best_validation = -1.0
+    best_state = None
     for ii in epochs:
         print('\nTraining epoch {}'.format(ii))
         model.train()
@@ -253,9 +260,15 @@ def main():
         train_mean_losses.append(mean_loss)
         val_acc, val_loss = evaluate(model, dev_X, dev_y, criterion)
         valid_accs.append(val_acc)
+        if val_acc > best_validation:
+            best_validation = val_acc
+            best_state = deepcopy(model.state_dict())
         print("Valid loss: %.4f" % val_loss)
         print('Valid acc: %.4f' % val_acc)
+        if scheduler is not None:
+            scheduler.step()
 
+    model.load_state_dict(best_state)
     test_acc, _ = evaluate(model, test_X, test_y, criterion)
     test_acc_perc = test_acc * 100
     test_acc_str = '%.2f' % test_acc_perc

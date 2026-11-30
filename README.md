@@ -1,6 +1,6 @@
 # Landscape Classification with CNNs
 
-I built this project with João Leitão for Deep Learning at Instituto Superior Técnico. Our goal was to classify six types of landscapes with PyTorch CNNs and compare design choices such as dropout and batch normalization. We reported **83.55%** test accuracy in the original coursework. My three-epoch portfolio verification reached **71.80%** on the course test split.
+I built this project with João Leitão for Deep Learning at Instituto Superior Técnico. Our goal was to classify six types of landscapes with PyTorch CNNs and compare design choices such as dropout and batch normalization. We reported **83.55%** test accuracy in the original coursework. My updated model reached **85.70%** on the course test split.
 
 ## Project
 
@@ -12,10 +12,10 @@ Download the [course landscape dataset](https://drive.google.com/file/d/16AzJIrm
 
 ```sh
 python -m pip install -r requirements.txt
-python hw2-q2.py -epochs 3 -batch_size 64 -optimizer adam -learning_rate 0.001 -data_path intel_landscapes.npz
+python hw2-q2.py -epochs 20 -batch_size 64 -optimizer adam -learning_rate 0.001 -cosine_lr -data_path intel_landscapes.npz
 ```
 
-The updated model restores spatial RGB channel layout before convolution and evaluates in bounded batches. Loss is averaged separately for each epoch. The verified three-epoch run on the original split reached **71.80% test accuracy**. The figure below records the **83.55%** reported in the original coursework, which used a different setup.
+I restore the RGB channel layout before convolution, evaluate in bounded batches, and average loss separately for each epoch. With cosine learning-rate decay over 20 epochs, I selected the checkpoint with the highest validation accuracy (**85.97%**) and obtained **85.70%** on the test split. My previous three-epoch run reached **71.80%**. The figure below records the **83.55%** reported in the original coursework, which used a different setup.
 
 ## Reported results
 

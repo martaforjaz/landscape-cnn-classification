@@ -1,0 +1,5 @@
+{
+  "best_validation_accuracy": 0.8597,
+  "test_accuracy": 0.857,
+  "epochs": 20
+}
