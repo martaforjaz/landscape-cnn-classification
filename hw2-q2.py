@@ -86,8 +86,8 @@ class CNN(nn.Module):
         self.dropout = nn.Dropout(p=dropout_prob)
 
     def forward(self, x):
-        # Ajustar entrada para [batch_size, 3, 48, 48]
-        x = x.view(x.size(0), 3, 48, 48)
+        # The course NPZ stores channel-last RGB images before flattening.
+        x = x.reshape(-1, 48, 48, 3).permute(0, 3, 1, 2)
 
         # Passar pelos blocos convolucionais
         x = self.conv_blocks(x)
@@ -141,19 +141,22 @@ def predict(model, X, return_scores=True):
         return predicted_labels
 
 
-def evaluate(model, X, y, criterion=None):
+def evaluate(model, X, y, criterion, batch_size=128):
     """
     X (n_examples x n_features)
     y (n_examples): gold labels
     """
     model.eval()
-    with torch.no_grad():
-        y_hat, scores = predict(model, X, return_scores=True)
-        loss = criterion(scores, y)
-        n_correct = (y == y_hat).sum().item()
-        n_possible = float(y.shape[0])
-
-    return n_correct / n_possible, loss
+    correct = 0
+    loss_sum = 0.0
+    device = next(model.parameters()).device
+    with torch.inference_mode():
+        for images, labels in zip(X.split(batch_size), y.split(batch_size)):
+            images, labels = images.to(device), labels.to(device)
+            predictions, scores = predict(model, images, return_scores=True)
+            correct += (labels == predictions).sum().item()
+            loss_sum += criterion(scores, labels).item() * labels.numel()
+    return correct / y.numel(), loss_sum / y.numel()
 
 
 def plot(epochs, plottable, ylabel='', name=''):
@@ -195,7 +198,7 @@ def main():
                         choices=['sgd', 'adam'], default='sgd')
     parser.add_argument('-no_maxpool', action='store_true')
     parser.add_argument('-no_batch_norm', action='store_true')
-    parser.add_argument('-data_path', type=str, default='intel_landscapes.v2.npz',)
+    parser.add_argument('-data_path', type=str, default='intel_landscapes.npz',)
     parser.add_argument('-device', choices=['cpu', 'cuda', 'mps'], default='cpu')
 
     opt = parser.parse_args()
@@ -208,8 +211,8 @@ def main():
     dataset = utils.ClassificationDataset(data)
     train_dataloader = DataLoader(
         dataset, batch_size=opt.batch_size, shuffle=True)
-    dev_X, dev_y = dataset.dev_X.to(opt.device), dataset.dev_y.to(opt.device)
-    test_X, test_y = dataset.test_X.to(opt.device), dataset.test_y.to(opt.device)
+    dev_X, dev_y = dataset.dev_X, dataset.dev_y
+    test_X, test_y = dataset.test_X, dataset.test_y
 
     # initialize the model
     model = CNN(
@@ -233,10 +236,10 @@ def main():
     epochs = np.arange(1, opt.epochs + 1)
     train_mean_losses = []
     valid_accs = []
-    train_losses = []
     for ii in epochs:
         print('\nTraining epoch {}'.format(ii))
         model.train()
+        train_losses = []
         for X_batch, y_batch in train_dataloader:
             X_batch = X_batch.to(opt.device)
             y_batch = y_batch.to(opt.device)
